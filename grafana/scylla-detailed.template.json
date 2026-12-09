@@ -1028,31 +1028,21 @@
                                 "dashversion": [
                                     ">2026.1"
                                 ],
-                                "span": 3,
+                                "span": 4,
                                 "class": "us_panel",
                                 "spec/title": "LSA compaction cost per MiB by [[by]]",
                                 "spec/description": "Microseconds of LSA compaction and reclaim per MiB of live data LSA compacts. Memory speed sets it, not load: a rise on one node while load stays flat, together with higher CPU time per task, points at a slower host (e.g. memory contention from a noisy neighbour). Compare a node with its own baseline or with its peers, not across instance types.\n\nEviction runs inside the same timers, so an eviction surge or a change in cache contents also raises it; check the evicted panels first. Below about 1 MiB/s compacted the value is noise. The timers have jiffy granularity (typically 4 ms): accurate in aggregate, noisy per shard over short rate windows.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_reclaim_time_ms\nscylla_lsa_memory_compacted",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], 1000 * (sum(rate(scylla_lsa_compact_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) + sum(rate(scylla_lsa_reclaim_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])) / (sum(rate(scylla_lsa_memory_compacted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) / 1048576 > 0))"
                             },
                             {
-                                "dashversion": [
-                                    ">2026.1"
-                                ],
-                                "span": 3,
-                                "class": "graph_panel",
-                                "spec/title": "LSA compaction cost per MiB vs cluster median by [[by]]",
-                                "spec/description": "Compaction cost per MiB divided by its median over the cluster, at the same grouping. A slow host shows as one node at 1.5 or more while its load stays flat.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_reclaim_time_ms\nscylla_lsa_memory_compacted",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], (1000 * (sum(rate(scylla_lsa_compact_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) + sum(rate(scylla_lsa_reclaim_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])) / (sum(rate(scylla_lsa_memory_compacted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) / 1048576 > 0)) / scalar(quantile(0.5, 1000 * (sum(rate(scylla_lsa_compact_time_ms{cluster=\"$cluster\"}[$__rate_interval])) by ([[by]]) + sum(rate(scylla_lsa_reclaim_time_ms{cluster=\"$cluster\"}[$__rate_interval])) by ([[by]])) / (sum(rate(scylla_lsa_memory_compacted{cluster=\"$cluster\"}[$__rate_interval])) by ([[by]]) / 1048576 > 0))))"
-                            },
-                            {
-                                "span": 3,
+                                "span": 4,
                                 "class": "bps_panel",
                                 "spec/title": "LSA memory compacted $func by [[by]]",
                                 "spec/description": "Bytes per second of live data LSA copies while compacting segments. More work shows here; slower work shows in the cost panel with this one flat.\n\nscylla_lsa_memory_compacted",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_memory_compacted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
                             },
                             {
-                                "span": 3,
+                                "span": 4,
                                 "class": "bps_panel",
                                 "spec/title": "LSA memory evicted $func by [[by]]",
                                 "spec/description": "Bytes per second LSA eviction frees, over every evictable object: cache rows and partitions, cached sstable index pages, promoted index entries. The Cache section breaks it down by kind.\n\nscylla_lsa_memory_evicted",
