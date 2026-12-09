@@ -1025,21 +1025,21 @@
                                 "span": 4,
                                 "class": "us_panel",
                                 "spec/title": "LSA compaction cost per MiB by [[by]]",
-                                "spec/description": "Microseconds of LSA compaction and reclaim per MiB of live data LSA compacts. Memory speed sets it, not load: a rise on one node while load stays flat, together with higher CPU time per task, points at a slower host (e.g. memory contention from a noisy neighbour). Compare a node with its own baseline or with its peers, not across instance types.\n\nEviction runs inside the same timers, so an eviction surge or a change in cache contents also raises it; check the evicted panels first. Below about 1 MiB/s compacted the value is noise. The timers have jiffy granularity (typically 4 ms): accurate in aggregate, noisy per shard over short rate windows.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_reclaim_time_ms\nscylla_lsa_memory_compacted",
+                                "spec/description": "Time LSA spends per MiB it compacts. Tracks memory speed, not load: a rise on one node at steady load suggests a slower host. Eviction also raises it, so check memory evicted. Noisy below ~1 MiB/s compacted.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_reclaim_time_ms\nscylla_lsa_memory_compacted",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], 1000 * (sum(rate(scylla_lsa_compact_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) + sum(rate(scylla_lsa_reclaim_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])) / (sum(rate(scylla_lsa_memory_compacted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) / 1048576 > 0))"
                             },
                             {
                                 "span": 4,
                                 "class": "bps_panel",
                                 "spec/title": "LSA memory compacted $func by [[by]]",
-                                "spec/description": "Bytes per second of live data LSA copies while compacting segments. More work shows here; slower work shows in the cost panel with this one flat.\n\nscylla_lsa_memory_compacted",
+                                "spec/description": "Live data LSA moves while compacting.\n\nscylla_lsa_memory_compacted",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_memory_compacted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
                             },
                             {
                                 "span": 4,
                                 "class": "bps_panel",
                                 "spec/title": "LSA memory evicted $func by [[by]]",
-                                "spec/description": "Bytes per second LSA eviction frees, over every evictable object: cache rows and partitions, cached sstable index pages, promoted index entries. The Cache section breaks it down by kind.\n\nscylla_lsa_memory_evicted",
+                                "spec/description": "Memory LSA frees by evicting cache and cached sstable index data.\n\nscylla_lsa_memory_evicted",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_memory_evicted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
                             },
                             {
@@ -1049,7 +1049,7 @@
                                 "span": 6,
                                 "class": "ms_panel",
                                 "spec/title": "LSA -> std reclaim time (ms/s) $func by [[by]]",
-                                "spec/description": "Milliseconds per second LSA spends returning memory to the standard (non-LSA) allocator: releasing free segments, and compacting and evicting to free more. Three callers run it: the background reclaimer (in the background_reclaim scheduling group, preemptible), the standard allocator when it runs out of memory, and allocating sections topping up their standard-memory reserve (the last two inline). Sustained high values mean LSA and non-LSA memory compete; compare with the Non-LSA used memory panel. Only the outermost LSA timer records time, so each millisecond lands under exactly one of the compaction, reclaim and eviction timers. The timers measure wall time with jiffy granularity (typically 4 ms): accurate in aggregate, noisy per shard over short rate windows.\n\nscylla_lsa_reclaim_time_ms",
+                                "spec/description": "Time LSA spends returning memory to the standard allocator, including the compaction and eviction this needs. Done by the background reclaimer, or inline when standard memory runs short.\n\nscylla_lsa_reclaim_time_ms",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_reclaim_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
                             },
                             {
@@ -1059,21 +1059,21 @@
                                 "span": 6,
                                 "class": "ms_panel",
                                 "spec/title": "LSA internal reclaim time (ms/s) $func by [[by]]",
-                                "spec/description": "Milliseconds per second LSA spends freeing segments for its own allocations: an LSA allocation found no free segment and LSA could not take more memory from the standard allocator. It runs inline in the allocating task, so it adds to request latency. 1000 ms/s is one shard busy full time.\n\nSum of both passes. The first visits regions sparsest first, evicting from evictable regions (the cache) that are at least 85% full and compacting the rest (scylla_lsa_compact_time_ms). The second evicts from every evictable region, only when the first did not free enough (scylla_lsa_evict_time_ms). Only the outermost LSA timer records time, so each millisecond lands under exactly one of the compaction, reclaim and eviction timers. The timers measure wall time with jiffy granularity (typically 4 ms): accurate in aggregate, noisy per shard over short rate windows.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_evict_time_ms",
+                                "spec/description": "Time LSA allocations spend compacting and evicting to free segments for LSA itself. Runs inline, adding to request latency.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_evict_time_ms",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_compact_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval]) + rate(scylla_lsa_evict_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
                             },
                             {
                                 "span": 6,
                                 "class": "ms_panel",
                                 "spec/title": "Background reclaimer runtime (ms/s) $func by [[by]]",
-                                "spec/description": "Milliseconds per second of CPU the background reclaimer runs, in the background_reclaim scheduling group. It frees memory ahead of allocations so they do not compact or evict inline. 1000 ms/s is one shard busy full time.\n\nscylla_scheduler_runtime_ms",
+                                "spec/description": "CPU time of the background reclaimer, which frees standard memory ahead of allocations.\n\nscylla_scheduler_runtime_ms",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_scheduler_runtime_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", group=\"background_reclaim\"}[$__rate_interval])) by ([[by]]))"
                             },
                             {
                                 "span": 6,
                                 "class": "ms_panel",
                                 "spec/title": "Background reclaimer starve time (ms/s) $func by [[by]]",
-                                "spec/description": "Milliseconds per second the background reclaimer had work queued but waited for the CPU while other scheduling groups ran. When it is starved, allocations do the work inline instead, which shows as LSA compaction or eviction time.\n\nscylla_scheduler_starvetime_ms",
+                                "spec/description": "Time the background reclaimer waited for CPU while it had work. When starved, allocations reclaim inline instead.\n\nscylla_scheduler_starvetime_ms",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_scheduler_starvetime_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", group=\"background_reclaim\"}[$__rate_interval])) by ([[by]]))"
                             }
                         ],
