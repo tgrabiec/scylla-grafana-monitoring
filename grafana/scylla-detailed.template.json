@@ -1025,7 +1025,7 @@
                                 "span": 4,
                                 "class": "us_panel",
                                 "spec/title": "LSA compaction cost per MiB by [[by]]",
-                                "spec/description": "Time LSA spends per MiB it compacts. Tracks memory speed, not load: a rise on one node at steady load suggests a slower host. Eviction also raises it, so check memory evicted. Noisy below ~1 MiB/s compacted.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_reclaim_time_ms\nscylla_lsa_memory_compacted",
+                                "spec/description": "Time LSA spends per MiB it compacts. Tracks memory speed, not load: a rise on one node at steady load suggests a slower host. Eviction also raises it, so check memory evicted. Noisy below ~1 MiB/s compacted. The timers tick in jiffies (typically 4 ms): accurate in aggregate, noisy per shard over short windows.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_reclaim_time_ms\nscylla_lsa_memory_compacted",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], 1000 * (sum(rate(scylla_lsa_compact_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) + sum(rate(scylla_lsa_reclaim_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])) / (sum(rate(scylla_lsa_memory_compacted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) / 1048576 > 0))"
                             },
                             {
@@ -1049,7 +1049,7 @@
                                 "span": 6,
                                 "class": "ms_panel",
                                 "spec/title": "LSA -> std reclaim time (ms/s) $func by [[by]]",
-                                "spec/description": "Time LSA spends returning memory to the standard allocator, including the compaction and eviction this needs. Done by the background reclaimer, or inline when standard memory runs short.\n\nscylla_lsa_reclaim_time_ms",
+                                "spec/description": "Time LSA spends returning memory to the standard allocator, including the compaction and eviction this needs. Done by the background reclaimer, or inline when standard memory runs short. The timers tick in jiffies (typically 4 ms): accurate in aggregate, noisy per shard over short windows.\n\nscylla_lsa_reclaim_time_ms",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_reclaim_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
                             },
                             {
@@ -1059,7 +1059,7 @@
                                 "span": 6,
                                 "class": "ms_panel",
                                 "spec/title": "LSA internal reclaim time (ms/s) $func by [[by]]",
-                                "spec/description": "Time LSA allocations spend compacting and evicting to free segments for LSA itself. Runs inline, adding to request latency.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_evict_time_ms",
+                                "spec/description": "Time LSA allocations spend compacting and evicting to free segments for LSA itself. Runs inline, adding to request latency. The timers tick in jiffies (typically 4 ms): accurate in aggregate, noisy per shard over short windows.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_evict_time_ms",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_compact_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval]) + rate(scylla_lsa_evict_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
                             },
                             {
